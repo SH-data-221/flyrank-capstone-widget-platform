@@ -28,7 +28,7 @@ IDEMPOTENCY_KEY = re.compile(r"^[A-Za-z0-9_\-]{8,80}$")
 JS = "application/javascript; charset=utf-8"
 
 
-@router.get("/widget.js", include_in_schema=False)
+@router.api_route("/widget.js", methods=["GET", "HEAD"], include_in_schema=False)
 def loader(id: str = ""):
     """Tiny loader behind the snippet: short cache, points at the current versioned bundle."""
     if not re.fullmatch(r"[A-Za-z0-9_\-]{3,40}", id):
@@ -40,7 +40,7 @@ def loader(id: str = ""):
     return Response(body, media_type=JS, headers={"Cache-Control": "public, max-age=300"})
 
 
-@router.get("/static/widget.{version}.js", include_in_schema=False)
+@router.api_route("/static/widget.{version}.js", methods=["GET", "HEAD"], include_in_schema=False)
 def bundle(version: str):
     """The versioned bundle: its URL changes when its content changes, so it can be cached for a year."""
     if version != BUNDLE_HASH:
@@ -49,7 +49,7 @@ def bundle(version: str):
     return Response(BUNDLE_SOURCE, media_type=JS, headers={"Cache-Control": "public, max-age=31536000, immutable"})
 
 
-@router.get("/v1/public/widgets/{widget_id}/config")
+@router.api_route("/v1/public/widgets/{widget_id}/config", methods=["GET", "HEAD"])
 def widget_config(widget_id: str, request: Request, conn: sqlite3.Connection = Depends(get_conn)):
     w = repo.public_widget(conn, widget_id)
     if w is None:

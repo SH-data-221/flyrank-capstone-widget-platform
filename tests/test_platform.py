@@ -132,7 +132,7 @@ def test_same_idempotency_key_stores_once(client):
     a = submit(client, key="retry-key-12345678")
     b = submit(client, key="retry-key-12345678")
     assert a.status_code == 201 and b.status_code == 200 and b.headers["idempotent-replayed"] == "true"
-    assert a.json()["submission_id"] == b.json()["submission_id"]
+    assert a.json() == b.json()  # the replay mirrors the first answer exactly
     assert count("SELECT COUNT(*) FROM submissions") == 1 and count("SELECT COUNT(*) FROM jobs") == 2
 
 
@@ -203,3 +203,8 @@ def test_ip_is_stored_hashed(client):
     row = conn.execute("SELECT ip_hash FROM submissions").fetchone()
     conn.close()
     assert "203.0.113.77" not in row[0] and len(row[0]) == 32
+
+
+def test_head_requests_on_delivery_routes(client):
+    assert client.head("/v1/public/widgets/w_acme_signup/config").headers["etag"] == '"w_acme_signup-v1"'
+    assert client.head("/widget.js?id=w_acme_signup").status_code == 200

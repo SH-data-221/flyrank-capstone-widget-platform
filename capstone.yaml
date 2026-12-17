@@ -1,0 +1,47 @@
+# How to run and check this capstone (FlyRank Backend AI Engineering)
+name: widget-lead-capture-platform
+repo: https://github.com/SH-data-221/flyrank-capstone-widget-platform
+language: python 3.11+
+install: pip install -r requirements.txt && cp .env.example .env
+seed: python -m app.seed            # 2 tenants (Acme Books, Globex Coffee), API keys printed + saved to .seed-keys.json
+run: python run.py                  # API on :8000, worker thread, demo customer site on :5500
+test: python -m pytest -v           # 18 tests, deterministic (mock geo, injected faults)
+probes: bash scripts/probes.sh      # acceptance probes against the running server (start it with TRUST_PROXY=true)
+base_url: http://localhost:8000
+second_origin: http://localhost:5500
+docs: http://localhost:8000/docs
+auth: "Authorization: Bearer <api key from .seed-keys.json>"
+demo_widgets:
+  - w_acme_signup       # Acme Books, signup form, allowed origins http://localhost:5500 and http://127.0.0.1:5500
+  - w_globex_contact    # Globex Coffee, contact form
+endpoints:
+  owner:
+    - POST /v1/widgets
+    - GET /v1/widgets
+    - GET /v1/widgets/{id}
+    - PATCH /v1/widgets/{id}
+    - DELETE /v1/widgets/{id}
+    - GET /v1/widgets/{id}/snippet
+    - GET /v1/dashboard/submissions
+    - GET /v1/dashboard/stats
+  public:
+    - GET /widget.js?id={id}
+    - GET /static/widget.{hash}.js
+    - GET /v1/public/widgets/{id}/config
+    - OPTIONS /v1/public/submissions
+    - POST /v1/public/submissions
+  dev_only:   # mounted only when DEV_MODE=true
+    - POST /dev/geo             # {"a": "up|down", "b": "up|down"}
+    - POST /dev/side-effects    # {"email": "ok|fail", "webhook": "ok|fail"}
+    - GET /dev/jobs?submission_id={id}
+    - GET /dev/alerts
+  ops:
+    - GET /health
+    - GET /dashboard
+probes:
+  1_cross_origin_submit: scripts/probes.sh "PROBE 1"; tests::test_probe1_valid_submission_stored_and_visible
+  2_malformed_oversized: scripts/probes.sh "PROBE 2"; tests::test_probe2_malformed_and_oversized
+  3_burst_rate_limit: scripts/probes.sh "PROBE 3"; tests::test_probe3_burst_gets_429_and_others_still_served
+  4_geo_fallback: scripts/probes.sh "PROBE 4"; tests::test_probe4_geo_fallback
+  5_side_effect_failure: scripts/probes.sh "PROBE 5"; tests::test_probe5_failing_side_effect_never_blocks
+  6_honeypot: scripts/probes.sh "PROBE 6"; tests::test_probe6_honeypot

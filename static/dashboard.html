@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Lead-capture dashboard</title>
+<style>body{font-family:system-ui,sans-serif;margin:24px;color:#111}table{border-collapse:collapse;margin:8px 0 20px}
+td,th{border:1px solid #ddd;padding:6px 10px;text-align:left;font-size:14px}th{background:#f3f4f6}input{padding:6px;width:340px}
+.cards{display:flex;gap:12px}.card{border:1px solid #ddd;border-radius:8px;padding:10px 14px}.card b{display:block;font-size:22px}</style></head>
+<body><h1>Lead-capture dashboard</h1>
+<p>API key: <input id="key" type="password" placeholder="lc_..."> <button id="load">Load</button></p>
+<div id="out"></div>
+<script>
+const $ = (t, txt) => { const e = document.createElement(t); if (txt !== undefined) e.textContent = txt; return e; };
+function table(rows, cols) {
+  const t = $("table"), h = t.insertRow(); cols.forEach(c => h.appendChild($("th", c)));
+  rows.forEach(r => { const tr = t.insertRow(); cols.forEach(c => tr.insertCell().textContent = typeof r[c] === "object" ? JSON.stringify(r[c]) : (r[c] ?? "")); });
+  return t;
+}
+async function load() {
+  const key = document.getElementById("key").value.trim(); sessionStorage.setItem("lc_key", key);
+  const h = { Authorization: "Bearer " + key };
+  const [s, subs] = await Promise.all([fetch("/v1/dashboard/stats", { headers: h }).then(r => r.json()),
+                                        fetch("/v1/dashboard/submissions?limit=20", { headers: h }).then(r => r.json())]);
+  const out = document.getElementById("out"); out.replaceChildren();
+  if (s.error) { out.appendChild($("p", s.error)); return; }
+  const cards = $("div"); cards.className = "cards";
+  [["Tenant", s.tenant], ["Submissions", s.total_submissions], ["Widgets", s.per_widget.length]].forEach(([k, v]) => {
+    const c = $("div"); c.className = "card"; c.appendChild($("span", k)); c.appendChild($("b", v)); cards.appendChild(c); });
+  out.append(cards, $("h2", "Per widget"), table(s.per_widget, ["widget_id", "title", "submissions", "last_submission_at"]),
+             $("h2", "Per day (last " + s.days + " days)"), table(s.per_day, ["day", "submissions"]),
+             $("h2", "By country"), table(s.by_country, ["country", "submissions"]),
+             $("h2", "Latest submissions"), table(subs.submissions, ["id", "widget_id", "data", "country", "city", "geo_provider", "origin", "created_at"]));
+}
+document.getElementById("load").onclick = load;
+const saved = sessionStorage.getItem("lc_key"); if (saved) { document.getElementById("key").value = saved; load(); }
+</script></body></html>

@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Acme Books - a customer website on another origin</title>
+  <style>body{font-family:Georgia,serif;max-width:720px;margin:40px auto;color:#222;line-height:1.5} header{border-bottom:2px solid #222;margin-bottom:24px}</style>
+</head>
+<body>
+  <header><h1>Acme Books</h1><p>An independent bookshop. This page is served from <code>http://localhost:5500</code>,
+    a different origin from the widget API on <code>http://localhost:8000</code>.</p></header>
+  <p>New arrivals this week: poetry, mysteries and a stack of graphic novels.</p>
+
+  <!-- The one line the customer pasted (from GET /v1/widgets/w_acme_signup/snippet): -->
+  <script src="http://localhost:8000/widget.js?id=w_acme_signup" async></script>
+
+  <p style="margin-top:32px;font-size:13px;color:#777">Footer text after the widget.</p>
+</body>
+</html>

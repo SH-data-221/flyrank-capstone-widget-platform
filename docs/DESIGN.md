@@ -56,3 +56,13 @@ spam, geo chain, jobs) → `app/repo.py` (all SQL, every query tenant-scoped) �
 * No real hosting, domain or CDN: the "customer site" is a static page on a second local port.
 * No real email delivery: the confirmation email goes to a local outbox file. What's graded is that its failure never
   blocks a submission.
+
+## As built: changes from this plan (written after Phase 2)
+* **Check order.** The per-IP rate limit runs *first*, before the body is even read. That way a flood costs one dictionary
+  lookup per request, not a JSON parse. The final order is: IP rate limit (429) → size (413) → content type (415) →
+  JSON parse (400) → schema (400) → widget exists (404) → origin allowed (403) → per-widget rate limit (429) →
+  honeypot (202, dropped) → idempotent replay (200) → per-field rules (400) → geo → store + enqueue (201).
+* **400, not 422**, for every validation failure, with `{"error", "details":[{"field","problem"}]}`. One status code
+  for "your input is wrong" is simpler for the widget to handle.
+* **The replay body equals the first response** (including geo), plus an `Idempotent-Replayed: true` header.
+* **HEAD is allowed** on the three delivery routes, so CDNs and `curl -I` can check the cache headers.

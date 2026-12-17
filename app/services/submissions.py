@@ -13,6 +13,11 @@ from .validation import clean_fields
 from .widgets import origin_allowed
 
 
+def _received(row: dict) -> dict:
+    """Same body for the first answer and for every replay of it."""
+    return {"status": "received", "submission_id": row["id"], "geo": {"country": row["country"], "provider": row["geo_provider"]}}
+
+
 @dataclass
 class Outcome:
     status: int
@@ -38,7 +43,7 @@ def submit(conn: sqlite3.Connection, payload, ip: str, origin: str | None, idemp
 
     previous = repo.find_submission(conn, widget["id"], idempotency_key)
     if previous:
-        return Outcome(200, {"status": "received", "submission_id": previous["id"]}, {"Idempotent-Replayed": "true"})
+        return Outcome(200, _received(previous), {"Idempotent-Replayed": "true"})
 
     clean = clean_fields(widget, payload.fields)  # raises FieldErrors -> 400
     where = geo.enrich(ip)  # never raises; all providers down -> None values
@@ -54,6 +59,5 @@ def submit(conn: sqlite3.Connection, payload, ip: str, origin: str | None, idemp
     except sqlite3.IntegrityError:
         # Two retries raced past the lookup above; the UNIQUE(widget_id, idempotency_key) constraint decides.
         previous = repo.find_submission(conn, widget["id"], idempotency_key)
-        return Outcome(200, {"status": "received", "submission_id": previous["id"]}, {"Idempotent-Replayed": "true"})
-    return Outcome(201, {"status": "received", "submission_id": sid,
-                         "geo": {"country": where["country"], "provider": where["provider"]}})
+        return Outcome(200, _received(previous), {"Idempotent-Replayed": "true"})
+    return Outcome(201, _received({"id": sid, "country": where["country"], "geo_provider": where["provider"]}))
