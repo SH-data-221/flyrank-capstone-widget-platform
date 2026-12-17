@@ -11,7 +11,7 @@ MIGRATIONS = Path(__file__).parent / "migrations"
 def connect(path: Path | None = None) -> sqlite3.Connection:
     path = path or settings.database_path
     path.parent.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(path, timeout=10, isolation_level=None)  # autocommit; explicit BEGIN where needed
+    conn = sqlite3.connect(path, timeout=10, isolation_level=None, check_same_thread=False)  # autocommit; one connection per request or worker
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
     conn.execute("PRAGMA journal_mode = WAL")
