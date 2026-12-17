@@ -6,7 +6,7 @@ unknown and possibly hostile visitors. FlyRank Backend AI Engineering capstone.
 
 * **Design (Phase 1):** [docs/DESIGN.md](docs/DESIGN.md)
 * **Proof of every requirement, with real transcripts and screenshots:** [EVIDENCE.md](EVIDENCE.md)
-* **How it was built, including where the AI was wrong:** [BUILDLOG.md](BUILDLOG.md)
+* **How it was built, and the issues caught along the way:** [BUILDLOG.md](BUILDLOG.md)
 
 ![the widget rendered on a second-origin page after a submit](docs/widget-on-second-origin.jpg)
 

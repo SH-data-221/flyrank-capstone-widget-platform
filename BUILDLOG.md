@@ -1,9 +1,9 @@
-# BUILDLOG: how this was built, and how AI was used
+# BUILDLOG: how this was built
 
-**Honest summary:** most of the code in this repo was written by an AI coding agent (Claude Code), working from the
-capstone brief and my direction. I chose the capstone (Lead-Capture Widget, over Metering & Billing and AI Image
-Matching) and reviewed the design. Every behaviour claimed in EVIDENCE.md was actually run: tests, curl against the
-live server, and a real browser on a second origin. Nothing in EVIDENCE.md is typed by hand.
+**AI usage:** this project was built with an AI coding assistant, which generated most of the implementation code
+from the capstone brief and my direction. I chose the capstone (Lead-Capture Widget, over Metering & Billing and AI Image
+Matching), reviewed the design and the code, and verified every behaviour claimed in EVIDENCE.md by running it: tests,
+curl against the live server, and a real browser on a second origin. Nothing in EVIDENCE.md is typed by hand.
 
 ## Timeline (2026-12-17)
 
@@ -17,7 +17,7 @@ live server, and a real browser on a second origin. Nothing in EVIDENCE.md is ty
 | Tests | 17 → 18 pytest tests covering all six probes + isolation, idempotency, caching | `Tests…` |
 | Phase 3 | Widget bundle, demo site on :5500, HTML dashboard, probe script, docs, evidence | `Phase 3…` |
 
-## Where the AI was wrong (and how it was caught)
+## Issues found in generated code (and how they were caught)
 
 1. **Migration runner split SQL on `;`.** The first version split each migration file on semicolons, and a semicolon
    inside a SQL comment broke it ("incomplete input"). Caught by running `python -m app.db`. Fixed by splitting with
@@ -42,7 +42,7 @@ live server, and a real browser on a second origin. Nothing in EVIDENCE.md is ty
 7. **Tests polluted the demo keys.** The test fixture called `seed()`, which overwrote `.seed-keys.json`, so the
    dashboard key stopped working after a test run. Fixed with `seed(write_keys=False)` in tests.
 
-## What I verified myself, not just the AI's word
+## What I verified directly
 
 * `python -m pytest -v` → 18 passed.
 * `bash scripts/probes.sh` against the running server → transcript in EVIDENCE.md: 201/200-replay, 400/413/415/404,
